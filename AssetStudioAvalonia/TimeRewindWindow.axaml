@@ -1,0 +1,28 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AssetStudioAvalonia.TimeRewindWindow"
+        Title="时间倒流"
+        Width="640"
+        Height="420"
+        WindowStartupLocation="CenterOwner"
+        CanResize="True">
+    <DockPanel>
+        <Border Classes="footer" DockPanel.Dock="Bottom">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="12,8">
+                <Button Content="回退到选中版本" Click="Restore_Click"/>
+                <Button Content="关闭" Width="80" Click="Close_Click"/>
+            </StackPanel>
+        </Border>
+        <Border Classes="toolbar" DockPanel.Dock="Top">
+            <TextBlock Margin="12,8" TextWrapping="Wrap"
+                       Text="列出本次运行中写回前创建的隐藏备份。关闭应用后这些备份会被删除。"/>
+        </Border>
+        <ListBox Name="BackupList" Margin="12,8" ItemsSource="{Binding Entries}">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding DisplayText}"/>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>

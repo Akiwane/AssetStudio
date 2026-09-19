@@ -1,0 +1,7 @@
+<Project>
+  <!-- WinForms GUI 在 macOS/Linux 上不要按默认通配编译，避免 Rider 用错误 TFM 分析源码。 -->
+  <PropertyGroup Condition="!$([MSBuild]::IsOSPlatform('Windows')) AND '$(MSBuildProjectName)' == 'AssetStudioGUI'">
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <UseWindowsForms>false</UseWindowsForms>
+  </PropertyGroup>
+</Project>

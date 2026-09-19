@@ -164,6 +164,12 @@ namespace AssetStudio
 
         private bool LoadFile(string fullName)
         {
+            // 会话备份若落在解压目录里，文件头仍是 SerializedFile，必须跳过否则列表会重复。
+            var name = Path.GetFileName(fullName);
+            if (!string.IsNullOrEmpty(name)
+                && name.IndexOf(".asbak", StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+
             var reader = new FileReader(fullName);
             return LoadFile(reader);
         }

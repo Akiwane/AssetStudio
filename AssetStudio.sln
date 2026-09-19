@@ -1,4 +1,4 @@
-﻿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.5.33414.496
@@ -30,6 +30,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AssetStudioCLI", "AssetStud
 		{422FEC21-EF60-4F29-AA56-95DFDA23C913} = {422FEC21-EF60-4F29-AA56-95DFDA23C913}
 		{65EAFFA3-01D3-4EF5-B092-8B4647E9A1FF} = {65EAFFA3-01D3-4EF5-B092-8B4647E9A1FF}
 	EndProjectSection
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AssetStudioAvalonia", "AssetStudioAvalonia\AssetStudioAvalonia.csproj", "{7F3C9E21-4A8B-4D6F-9C11-2E8A91B4D5C0}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -149,6 +151,18 @@ Global
 		{34B6329B-0E73-45AC-B8CC-015F119F63DC}.Release|x64.Build.0 = Release|Any CPU
 		{34B6329B-0E73-45AC-B8CC-015F119F63DC}.Release|x86.ActiveCfg = Release|Any CPU
 		{34B6329B-0E73-45AC-B8CC-015F119F63DC}.Release|x86.Build.0 = Release|Any CPU
+		{7F3C9E21-4A8B-4D6F-9C11-2E8A91B4D5C0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7F3C9E21-4A8B-4D6F-9C11-2E8A91B4D5C0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7F3C9E21-4A8B-4D6F-9C11-2E8A91B4D5C0}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{7F3C9E21-4A8B-4D6F-9C11-2E8A91B4D5C0}.Debug|x64.Build.0 = Debug|Any CPU
+		{7F3C9E21-4A8B-4D6F-9C11-2E8A91B4D5C0}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{7F3C9E21-4A8B-4D6F-9C11-2E8A91B4D5C0}.Debug|x86.Build.0 = Debug|Any CPU
+		{7F3C9E21-4A8B-4D6F-9C11-2E8A91B4D5C0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7F3C9E21-4A8B-4D6F-9C11-2E8A91B4D5C0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7F3C9E21-4A8B-4D6F-9C11-2E8A91B4D5C0}.Release|x64.ActiveCfg = Release|Any CPU
+		{7F3C9E21-4A8B-4D6F-9C11-2E8A91B4D5C0}.Release|x64.Build.0 = Release|Any CPU
+		{7F3C9E21-4A8B-4D6F-9C11-2E8A91B4D5C0}.Release|x86.ActiveCfg = Release|Any CPU
+		{7F3C9E21-4A8B-4D6F-9C11-2E8A91B4D5C0}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -1,0 +1,296 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:AssetStudioAvalonia"
+        x:Class="AssetStudioAvalonia.MainWindow"
+        Title="AssetStudioModAvalonia"
+        Width="1280"
+        Height="800"
+        MinWidth="900"
+        MinHeight="560"
+        DragDrop.AllowDrop="True"
+        KeyDown="Window_KeyDown">
+    <Window.Styles>
+        <Style Selector="TreeViewItem">
+            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+            <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
+        </Style>
+    </Window.Styles>
+    <DockPanel>
+        <Border Classes="toolbar" DockPanel.Dock="Top">
+        <Menu>
+            <MenuItem Header="_File">
+                <MenuItem Header="Load file" Click="LoadFile_Click"/>
+                <MenuItem Header="Load folder" Click="LoadFolder_Click"/>
+                <Separator/>
+                <MenuItem Header="Extract file" Click="ExtractFile_Click"/>
+                <MenuItem Header="Extract folder" Click="ExtractFolder_Click"/>
+            </MenuItem>
+            <MenuItem Header="_Options">
+                <MenuItem Name="DisplayAllMenu" Header="Display all" ToggleType="CheckBox" Click="DisplayAll_Click"/>
+                <MenuItem Name="UseTypeTreeMenu" Header="Load via TypeTree" ToggleType="CheckBox" Click="UseTypeTree_Click"/>
+                <MenuItem Name="MeshLazyLoadMenu" Header="Mesh lazy load" ToggleType="CheckBox" Click="MeshLazyLoad_Click"/>
+                <Separator/>
+                <MenuItem Name="EnablePreviewMenu" Header="Enable preview" ToggleType="CheckBox" Click="EnablePreview_Click"/>
+                <MenuItem Name="DisplayInfoMenu" Header="Display info" ToggleType="CheckBox" Click="DisplayInfo_Click"/>
+                <MenuItem Name="BuildTreeMenu" Header="Build tree structure" ToggleType="CheckBox" Click="BuildTree_Click"/>
+                <MenuItem Name="DecompressToDiskMenu" Header="Always decompress to disk" ToggleType="CheckBox" Click="DecompressToDisk_Click"/>
+                <MenuItem Name="FileLoggerMenu" Header="Write log to file" ToggleType="CheckBox" Click="FileLogger_Click"/>
+                <MenuItem Name="UseDumpTreeMenu" Header="Use dump tree view" ToggleType="CheckBox" Click="UseDumpTree_Click"/>
+                <MenuItem Name="AutoPlayAudioMenu" Header="Auto play audio assets" ToggleType="CheckBox" Click="AutoPlayAudio_Click"/>
+                <Separator/>
+                <MenuItem Header="Custom Unity version">
+                    <TextBox Name="UnityVersionBox" Width="180" Watermark="e.g. 2019.4.0f1" LostFocus="UnityVersion_LostFocus"/>
+                </MenuItem>
+                <MenuItem Header="BlockInfo Compression Type">
+                    <ComboBox Name="BlockInfoCompressionBox" Width="140" SelectedIndex="0" SelectionChanged="BlockInfoCompression_Changed">
+                        <ComboBoxItem>Auto</ComboBoxItem>
+                        <ComboBoxItem>Zstd</ComboBoxItem>
+                        <ComboBoxItem>Oodle</ComboBoxItem>
+                        <ComboBoxItem>Lz4/Lz4HC</ComboBoxItem>
+                        <ComboBoxItem>Lzma</ComboBoxItem>
+                    </ComboBox>
+                </MenuItem>
+                <MenuItem Header="Block Compression Type">
+                    <ComboBox Name="BlockCompressionBox" Width="140" SelectedIndex="0" SelectionChanged="BlockCompression_Changed">
+                        <ComboBoxItem>Auto</ComboBoxItem>
+                        <ComboBoxItem>Zstd</ComboBoxItem>
+                        <ComboBoxItem>Oodle</ComboBoxItem>
+                        <ComboBoxItem>Lz4/Lz4HC</ComboBoxItem>
+                        <ComboBoxItem>Lzma</ComboBoxItem>
+                    </ComboBox>
+                </MenuItem>
+                <MenuItem Header="Save options to disk" Click="SaveOptions_Click"/>
+                <MenuItem Header="Export options..." Click="ExportOptions_Click"/>
+            </MenuItem>
+            <MenuItem Header="_Model">
+                <MenuItem Header="Export all objects (split)" Click="ExportAllObjectsSplit_Click"/>
+                <MenuItem Header="Export selected objects" Click="ExportSelectedObjects_Click"/>
+                <MenuItem Header="Export selected objects + AnimationClip" Click="ExportSelectedObjectsWithClip_Click"/>
+                <Separator/>
+                <MenuItem Header="Export selected objects (merge)" Click="ExportSelectedObjectsMerge_Click"/>
+                <MenuItem Header="Export selected objects (merge) + AnimationClip" Click="ExportSelectedObjectsMergeWithClip_Click"/>
+            </MenuItem>
+            <MenuItem Header="_Export">
+                <MenuItem Header="Export all assets" Click="ExportAllConvert_Click"/>
+                <MenuItem Header="Export selected assets" Click="ExportSelectedConvert_Click"/>
+                <MenuItem Header="Export filtered assets" Click="ExportFilteredConvert_Click"/>
+                <Separator/>
+                <MenuItem Header="Raw">
+                    <MenuItem Header="Export all assets" Click="ExportAllRaw_Click"/>
+                    <MenuItem Header="Export selected assets" Click="ExportSelectedRaw_Click"/>
+                    <MenuItem Header="Export filtered assets" Click="ExportFilteredRaw_Click"/>
+                </MenuItem>
+                <MenuItem Header="Dump">
+                    <MenuItem Header="Dump all assets" Click="ExportAllDump_Click"/>
+                    <MenuItem Header="Dump selected assets" Click="ExportSelectedDump_Click"/>
+                    <MenuItem Header="Dump filtered assets" Click="ExportFilteredDump_Click"/>
+                </MenuItem>
+                <MenuItem Header="Asset list to XML">
+                    <MenuItem Header="All assets" Click="ExportListAll_Click"/>
+                    <MenuItem Header="Selected assets" Click="ExportListSelected_Click"/>
+                    <MenuItem Header="Filtered assets" Click="ExportListFiltered_Click"/>
+                </MenuItem>
+                <Separator/>
+                <MenuItem Header="Export Animator + selected AnimationClip" Click="ExportAnimatorWithClip_Click"/>
+                <Separator/>
+                <MenuItem Header="Live2D Cubism models">
+                    <MenuItem Header="All models" Click="ExportL2DAll_Click"/>
+                    <MenuItem Header="Selected models" Click="ExportL2DSelected_Click"/>
+                    <MenuItem Header="Selected with FadeList" Click="ExportL2DFadeList_Click"/>
+                    <MenuItem Header="Selected with Fade motions" Click="ExportL2DFade_Click"/>
+                    <MenuItem Header="Selected with AnimationClips" Click="ExportL2DClips_Click"/>
+                </MenuItem>
+                <Separator/>
+                <MenuItem Header="Export class structures" Click="ExportClassStructures_Click"/>
+            </MenuItem>
+            <MenuItem Header="_操作">
+                <MenuItem Header="批量透明" Click="BatchTransparent_Click"/>
+                <MenuItem Header="管理批量处理列表" Click="ManageBatchList_Click"/>
+                <MenuItem Header="时间倒流" Click="TimeRewind_Click"/>
+            </MenuItem>
+            <MenuItem Name="FilterTypeMenu" Header="Filter _Type">
+                <MenuItem Name="FilterAllMenu" Header="All" ToggleType="CheckBox" IsChecked="True" Click="FilterType_Click"/>
+            </MenuItem>
+            <MenuItem Header="_Theme">
+                <MenuItem Header="System" Click="ThemeSystem_Click"/>
+                <MenuItem Header="Light" Click="ThemeLight_Click"/>
+                <MenuItem Header="Dark" Click="ThemeDark_Click"/>
+            </MenuItem>
+            <MenuItem Header="_Debug">
+                <MenuItem Name="ShowConsoleMenu" Header="Show console logger" ToggleType="CheckBox" Click="ShowConsole_Click"/>
+                <MenuItem Name="ShowDebugMsgMenu" Header="Show debug messages in console logger" ToggleType="CheckBox" Click="ShowDebugMsg_Click"/>
+            </MenuItem>
+            <MenuItem Header="_Help">
+                <MenuItem Header="About" Click="About_Click"/>
+            </MenuItem>
+        </Menu>
+        </Border>
+
+        <Border Classes="footer" DockPanel.Dock="Bottom">
+        <Grid Margin="8,4" ColumnDefinitions="*,Auto,200">
+            <TextBlock Name="StatusText" Text="Ready" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <ProgressBar Name="StatusProgress" Grid.Column="1" Width="220" Height="16" Margin="12,0" Minimum="0" Maximum="100"/>
+            <TextBlock Name="ProgressLabel" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+        </Grid>
+        </Border>
+
+        <Grid ColumnDefinitions="*,6,360">
+            <Border Classes="panel">
+            <TabControl Name="LeftTabs" BorderThickness="0">
+                <TabItem Header="Scene Hierarchy">
+                    <DockPanel>
+                        <Border Classes="toolbar" DockPanel.Dock="Top">
+                        <StackPanel Orientation="Horizontal" Margin="4" Spacing="8">
+                            <TextBox Name="TreeSearchBox" Width="220" Watermark="Search scene" KeyDown="TreeSearch_KeyDown"/>
+                            <CheckBox Name="ExactSearchCheck" Content="Exact"/>
+                            <Button Content="Find next" Click="TreeSearchNext_Click"/>
+                        </StackPanel>
+                        </Border>
+                        <TreeView Name="SceneTree"
+                                  ItemsSource="{Binding SceneRoots}"
+                                  SelectionMode="Multiple">
+                            <TreeView.ContextMenu>
+                                <ContextMenu Opening="SceneContext_Opening">
+                                    <MenuItem Header="Select all" Click="SceneSelectAll_Click"/>
+                                    <MenuItem Header="Clear selection" Click="SceneClearSelection_Click"/>
+                                    <Separator/>
+                                    <MenuItem Header="Expand all" Click="SceneExpandAll_Click"/>
+                                    <MenuItem Header="Collapse all" Click="SceneCollapseAll_Click"/>
+                                    <Separator/>
+                                    <MenuItem Name="RelatedAssetsMenu" Header="Related assets"/>
+                                </ContextMenu>
+                            </TreeView.ContextMenu>
+                            <TreeView.ItemTemplate>
+                                <TreeDataTemplate ItemsSource="{Binding Nodes}">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <CheckBox IsChecked="{Binding IsChecked}" Click="SceneNodeCheck_Click"/>
+                                        <TextBlock Text="{Binding Text}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </TreeDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+                    </DockPanel>
+                </TabItem>
+                <TabItem Header="Asset List">
+                    <DockPanel>
+                        <Border Classes="toolbar" DockPanel.Dock="Top">
+                        <Grid Margin="4" ColumnDefinitions="*,160">
+                            <TextBox Name="ListSearchBox" Watermark="Filter" TextChanged="ListSearch_TextChanged"/>
+                            <ComboBox Name="ListSearchMode" Grid.Column="1" Margin="8,0,0,0" SelectedIndex="0" SelectionChanged="ListSearchMode_Changed">
+                                <ComboBoxItem>Include</ComboBoxItem>
+                                <ComboBoxItem>Exclude</ComboBoxItem>
+                                <ComboBoxItem>Regex (Name)</ComboBoxItem>
+                                <ComboBoxItem>Regex (Container)</ComboBoxItem>
+                            </ComboBox>
+                        </Grid>
+                        </Border>
+                        <DataGrid Name="AssetGrid"
+                                  ItemsSource="{Binding VisibleAssets}"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  CanUserSortColumns="True"
+                                  SelectionMode="Extended"
+                                  SelectionChanged="AssetGrid_SelectionChanged"
+                                  DoubleTapped="AssetGrid_DoubleTapped">
+                            <DataGrid.ContextMenu>
+                                <ContextMenu Opening="AssetGridContext_Opening">
+                                    <MenuItem Name="SetTransparentMenu" Header="设为透明" Click="SetTransparent_Click"/>
+                                    <MenuItem Header="加入批量处理列表" Click="AddToBatchList_Click"/>
+                                    <Separator/>
+                                    <MenuItem Header="Copy name" Click="CopyName_Click"/>
+                                    <MenuItem Header="Export selected" Click="ExportSelectedConvert_Click"/>
+                                    <MenuItem Header="Dump selected" Click="ExportSelectedDump_Click"/>
+                                    <MenuItem Header="Export Animator + AnimationClip" Click="ExportAnimatorWithClip_Click"/>
+                                    <MenuItem Header="Export as Live2D model" Click="ExportL2DSelected_Click"/>
+                                    <MenuItem Header="Export L2D with FadeList" Click="ExportL2DFadeList_Click"/>
+                                    <MenuItem Header="Export L2D with Fade motions" Click="ExportL2DFade_Click"/>
+                                    <MenuItem Header="Export L2D with AnimationClips" Click="ExportL2DClips_Click"/>
+                                    <MenuItem Header="Go to scene hierarchy" Click="GoToScene_Click"/>
+                                    <MenuItem Header="Show original file" Click="ShowOriginalFile_Click"/>
+                                </ContextMenu>
+                            </DataGrid.ContextMenu>
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Name" Binding="{Binding Text}" Width="2*"/>
+                                <DataGridTextColumn Header="Container" Binding="{Binding Container}" Width="*"/>
+                                <DataGridTextColumn Header="Type" Binding="{Binding TypeString}" Width="120"/>
+                                <DataGridTextColumn Header="PathID" Binding="{Binding m_PathID}" Width="100"/>
+                                <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" SortMemberPath="FullSize" Width="100"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </TabItem>
+                <TabItem Header="Asset Classes">
+                    <Grid ColumnDefinitions="*,6,*">
+                        <ListBox Name="ClassList" ItemsSource="{Binding ClassItems}" SelectionChanged="ClassList_SelectionChanged">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock>
+                                        <Run Text="{Binding Version}"/>
+                                        <Run Text=" | "/>
+                                        <Run Text="{Binding Text}"/>
+                                        <Run Text=" ("/>
+                                        <Run Text="{Binding TypeID}"/>
+                                        <Run Text=")"/>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <GridSplitter Grid.Column="1"/>
+                        <TextBox Name="ClassDumpBox" Grid.Column="2" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" FontFamily="Menlo, Consolas, monospace"/>
+                    </Grid>
+                </TabItem>
+            </TabControl>
+            </Border>
+
+            <GridSplitter Grid.Column="1"/>
+
+            <Border Classes="panel" Grid.Column="2">
+            <TabControl Name="PreviewTabs" BorderThickness="0" SelectionChanged="PreviewTabs_SelectionChanged">
+                <TabItem Header="Preview">
+                    <DockPanel>
+                        <Border Classes="footer" DockPanel.Dock="Bottom">
+                        <TextBlock Name="AssetInfoText" Margin="6" TextWrapping="Wrap"/>
+                        </Border>
+                        <Border Name="AudioPanel" Classes="toolbar" DockPanel.Dock="Top" IsVisible="False">
+                        <StackPanel Margin="8" Spacing="6">
+                            <TextBlock Name="AudioInfoLabel"/>
+                            <TextBlock Name="AudioStatusLabel" Text="Stopped"/>
+                            <TextBlock Name="AudioTimerLabel" Text="00:00.00 / 00:00.00"/>
+                            <Slider Name="AudioProgress" Minimum="0" Maximum="1000"/>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Button Content="Play" Click="AudioPlay_Click"/>
+                                <Button Name="AudioPauseButton" Content="Pause" Click="AudioPause_Click"/>
+                                <Button Content="Stop" Click="AudioStop_Click"/>
+                                <CheckBox Name="AudioLoopBox" Content="Loop" IsCheckedChanged="AudioLoop_Changed"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="Vol" VerticalAlignment="Center"/>
+                                <Slider Name="AudioVolume" Width="140" Minimum="0" Maximum="10" Value="8"/>
+                            </StackPanel>
+                        </StackPanel>
+                        </Border>
+                        <Image Name="PreviewImage" Stretch="Uniform" IsVisible="False"/>
+                        <TextBox Name="PreviewTextBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                                 FontFamily="Menlo, Consolas, monospace" IsVisible="False"/>
+                        <TextBlock Name="PreviewPlaceholder" Text="Select an asset to preview" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.6"/>
+                    </DockPanel>
+                </TabItem>
+                <TabItem Header="Dump">
+                    <Grid>
+                        <TreeView Name="DumpTree" ItemsSource="{Binding DumpRoots}" IsVisible="False">
+                            <TreeView.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Copy" Click="DumpCopy_Click"/>
+                                    <MenuItem Header="Expand all" Click="DumpExpandAll_Click"/>
+                                    <MenuItem Header="Collapse all" Click="DumpCollapseAll_Click"/>
+                                </ContextMenu>
+                            </TreeView.ContextMenu>
+                        </TreeView>
+                        <TextBox Name="DumpBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" FontFamily="Menlo, Consolas, monospace"/>
+                    </Grid>
+                </TabItem>
+            </TabControl>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>

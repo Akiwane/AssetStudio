@@ -1,0 +1,77 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AssetStudioAvalonia.ExportOptionsWindow"
+        Title="Export options"
+        Width="640"
+        Height="720"
+        WindowStartupLocation="CenterOwner"
+        CanResize="True">
+    <DockPanel>
+        <Border Classes="footer" DockPanel.Dock="Bottom">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="12,8">
+                <Button Content="OK" Width="80" Click="Ok_Click"/>
+                <Button Content="Cancel" Width="80" Click="Cancel_Click"/>
+            </StackPanel>
+        </Border>
+        <ScrollViewer Margin="12">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Export" FontWeight="Bold"/>
+                <ComboBox Name="AssetGroupBox"/>
+                <ComboBox Name="FilenameFormatBox"/>
+                <CheckBox Name="OverwriteBox" Content="Overwrite existing files"/>
+                <CheckBox Name="RestoreExtBox" Content="Try to restore/Use original TextAsset extension name"/>
+                <CheckBox Name="ConvertTextureBox" Content="Convert Texture2D/Sprite to image"/>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <RadioButton Name="PngRadio" GroupName="img" Content="Png"/>
+                    <RadioButton Name="JpegRadio" GroupName="img" Content="Jpeg"/>
+                    <RadioButton Name="BmpRadio" GroupName="img" Content="Bmp"/>
+                    <RadioButton Name="TgaRadio" GroupName="img" Content="Tga"/>
+                    <RadioButton Name="WebpRadio" GroupName="img" Content="Webp"/>
+                </StackPanel>
+                <CheckBox Name="SpriteMaskBox" Content="Export sprites with alpha mask applied"/>
+                <CheckBox Name="ConvertAudioBox" Content="Convert FMOD AudioClip to WAV(PCM)"/>
+                <CheckBox Name="OpenAfterBox" Content="Open folder after export"/>
+                <CheckBox Name="ParallelBox" Content="Parallel export" IsCheckedChanged="ParallelBox_Changed"/>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Max tasks" VerticalAlignment="Center"/>
+                    <NumericUpDown Name="ParallelCountBox" Minimum="1" Increment="1"/>
+                </StackPanel>
+                <CheckBox Name="RawMonoBox" Content="Extract raw byte array from MonoBehaviour"/>
+
+                <TextBlock Text="Live2D" FontWeight="Bold"/>
+                <ComboBox Name="L2dGroupBox"/>
+                <CheckBox Name="L2dByFilenameBox" Content="Search related assets by file name"/>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <RadioButton Name="L2dMonoRadio" GroupName="l2d" Content="MonoBehaviour"/>
+                    <RadioButton Name="L2dClipV1Radio" GroupName="l2d" Content="AnimationClipV1"/>
+                    <RadioButton Name="L2dClipV2Radio" GroupName="l2d" Content="AnimationClipV2"/>
+                </StackPanel>
+                <CheckBox Name="L2dBezierBox" Content="Force bezier for motions"/>
+
+                <TextBlock Text="FBX" FontWeight="Bold"/>
+                <CheckBox Name="EulerFilterBox" Content="Euler filter"/>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Filter precision" VerticalAlignment="Center"/>
+                    <NumericUpDown Name="FilterPrecisionBox" Increment="0.05" FormatString="0.00"/>
+                </StackPanel>
+                <CheckBox Name="ExportAllNodesBox" Content="Export all nodes"/>
+                <CheckBox Name="ExportSkinsBox" Content="Export skins"/>
+                <CheckBox Name="ExportAnimationsBox" Content="Export animations"/>
+                <CheckBox Name="ExportBlendShapeBox" Content="Export blend shapes"/>
+                <CheckBox Name="CastToBoneBox" Content="Cast to bone"/>
+                <CheckBox Name="ExportAllUvsBox" Content="Export all UVs as diffuse maps"/>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Bone size" VerticalAlignment="Center"/>
+                    <NumericUpDown Name="BoneSizeBox" Minimum="1" Increment="1"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Scale factor" VerticalAlignment="Center"/>
+                    <NumericUpDown Name="ScaleFactorBox" Increment="0.1" FormatString="0.00"/>
+                </StackPanel>
+                <ComboBox Name="FbxVersionBox"/>
+                <ComboBox Name="FbxFormatBox"/>
+                <Button Content="Reset FBX options" HorizontalAlignment="Left" Click="ResetFbx_Click"/>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

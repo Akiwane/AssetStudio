@@ -1,8 +1,10 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
+using System.Text;
 using AssetStudio.CustomOptions;
+using K4os.Compression.LZ4;
 
 namespace AssetStudio
 {
@@ -79,6 +81,7 @@ namespace AssetStudio
         private Node[] m_DirectoryInfo;
 
         public List<StreamFile> fileList;
+        public Node[] DirectoryInfo => m_DirectoryInfo;
 
         public BundleFile(FileReader reader, CustomBundleOptions bundleOptions, bool isMultiBundle = false)
         {
@@ -549,5 +552,227 @@ namespace AssetStudio
         }
 
         private bool IsUncompressedBundle => m_BlocksInfo.All(x => (CompressionType)(x.flags & StorageBlockFlags.CompressionTypeMask) == CompressionType.None);
+
+        /// <summary>
+        /// 备份、临时文件、隐藏文件不应进入 UnityFS 目录，否则加载时会变成重复资产。
+        /// </summary>
+        public static bool IsJunkDirectoryNode(string relativePath)
+        {
+            var name = Path.GetFileName(relativePath ?? "");
+            if (string.IsNullOrEmpty(name))
+                return true;
+            if (name[0] == '.')
+                return true;
+            if (name.IndexOf(".asbak", StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+            if (name.EndsWith(".tmp_pack", StringComparison.OrdinalIgnoreCase))
+                return true;
+            return false;
+        }
+
+        /// <summary>
+        /// 把 Extract 得到的目录重新打成 UnityFS，header 字符串/版本从原始 Bundle 复制，块数据用 LZ4HC。
+        /// 只回打原始目录里的节点，覆盖原文件，不会把 .asbak 等额外文件加成新资产。
+        /// </summary>
+        public static void PackDirectory(string unpackedDir, string originalBundlePath, string outputPath, CustomBundleOptions bundleOptions = null)
+        {
+            if (string.IsNullOrEmpty(unpackedDir) || !Directory.Exists(unpackedDir))
+                throw new DirectoryNotFoundException(unpackedDir);
+            if (!File.Exists(originalBundlePath))
+                throw new FileNotFoundException("找不到原始 Bundle", originalBundlePath);
+
+            if (bundleOptions?.Options == null)
+                bundleOptions = new ImportOptions().BundleOptions;
+
+            // 先读 header 原文，保证 unityVersion / unityRevision 字符串与原包一致。
+            uint version;
+            string unityVersion;
+            string unityRevision;
+            using (var headerReader = new FileReader(originalBundlePath))
+            {
+                var signature = headerReader.ReadStringToNull();
+                if (signature != "UnityFS")
+                    throw new InvalidDataException("原始文件不是 UnityFS，无法回打。");
+                version = headerReader.ReadUInt32();
+                unityVersion = headerReader.ReadStringToNull();
+                unityRevision = headerReader.ReadStringToNull();
+            }
+
+            // 再解析原始目录：只打这些节点，丢掉解压目录里后来多出来的备份。
+            var sourceNodes = new List<Node>();
+            using (var dirReader = new FileReader(originalBundlePath))
+            {
+                var original = new BundleFile(dirReader, bundleOptions);
+                if (original.DirectoryInfo != null)
+                {
+                    foreach (var node in original.DirectoryInfo)
+                    {
+                        if (node == null || string.IsNullOrEmpty(node.path) || IsJunkDirectoryNode(node.path))
+                            continue;
+                        sourceNodes.Add(node);
+                    }
+                }
+            }
+            if (sourceNodes.Count == 0)
+                throw new InvalidDataException("原始 Bundle 没有可回打的文件。");
+
+            var nodes = new List<Node>();
+            using var data = new MemoryStream();
+            foreach (var source in sourceNodes)
+            {
+                var rel = source.path.Replace('\\', '/');
+                var diskPath = Path.Combine(unpackedDir, rel.Replace('/', Path.DirectorySeparatorChar));
+                if (!File.Exists(diskPath))
+                    throw new FileNotFoundException("解压目录缺少原始 Bundle 中的文件", diskPath);
+                var bytes = File.ReadAllBytes(diskPath);
+                nodes.Add(new Node
+                {
+                    offset = data.Length,
+                    size = bytes.Length,
+                    flags = source.flags,
+                    path = rel
+                });
+                data.Write(bytes, 0, bytes.Length);
+            }
+
+            const int blockSize = 0x20000;
+            var raw = data.ToArray();
+            var blocks = new List<StorageBlock>();
+            var compressedBlocks = new List<byte[]>();
+            for (var offset = 0; offset < raw.Length; offset += blockSize)
+            {
+                var len = Math.Min(blockSize, raw.Length - offset);
+                var src = new byte[len];
+                Buffer.BlockCopy(raw, offset, src, 0, len);
+                var maxOut = LZ4Codec.MaximumOutputSize(len);
+                var dst = new byte[maxOut];
+                var written = LZ4Codec.Encode(src, 0, len, dst, 0, dst.Length, LZ4Level.L12_MAX);
+                StorageBlockFlags blockFlags;
+                byte[] payload;
+                if (written <= 0 || written >= len)
+                {
+                    blockFlags = (StorageBlockFlags)CompressionType.None;
+                    payload = src;
+                }
+                else
+                {
+                    blockFlags = (StorageBlockFlags)CompressionType.Lz4HC;
+                    payload = new byte[written];
+                    Buffer.BlockCopy(dst, 0, payload, 0, written);
+                }
+                blocks.Add(new StorageBlock
+                {
+                    uncompressedSize = (uint)len,
+                    compressedSize = (uint)payload.Length,
+                    flags = blockFlags
+                });
+                compressedBlocks.Add(payload);
+            }
+
+            // blocksInfo 未压缩布局（与读取时一致，大端）
+            byte[] blocksInfoUncompressed;
+            using (var info = new MemoryStream())
+            {
+                info.Write(new byte[16], 0, 16);
+                WriteUInt32Be(info, (uint)blocks.Count);
+                foreach (var block in blocks)
+                {
+                    WriteUInt32Be(info, block.uncompressedSize);
+                    WriteUInt32Be(info, block.compressedSize);
+                    WriteUInt16Be(info, (ushort)block.flags);
+                }
+                WriteUInt32Be(info, (uint)nodes.Count);
+                foreach (var node in nodes)
+                {
+                    WriteInt64Be(info, node.offset);
+                    WriteInt64Be(info, node.size);
+                    WriteUInt32Be(info, node.flags);
+                    var pathBytes = Encoding.UTF8.GetBytes(node.path);
+                    info.Write(pathBytes, 0, pathBytes.Length);
+                    info.WriteByte(0);
+                }
+                blocksInfoUncompressed = info.ToArray();
+            }
+
+            var infoDst = new byte[LZ4Codec.MaximumOutputSize(blocksInfoUncompressed.Length)];
+            var infoWritten = LZ4Codec.Encode(blocksInfoUncompressed, 0, blocksInfoUncompressed.Length, infoDst, 0, infoDst.Length, LZ4Level.L12_MAX);
+            byte[] blocksInfoCompressed;
+            var infoCompression = CompressionType.Lz4HC;
+            if (infoWritten <= 0 || infoWritten >= blocksInfoUncompressed.Length)
+            {
+                infoCompression = CompressionType.None;
+                blocksInfoCompressed = blocksInfoUncompressed;
+            }
+            else
+            {
+                blocksInfoCompressed = new byte[infoWritten];
+                Buffer.BlockCopy(infoDst, 0, blocksInfoCompressed, 0, infoWritten);
+            }
+
+            var archiveFlags = (uint)infoCompression | (uint)ArchiveFlags.BlocksAndDirectoryInfoCombined;
+            var tempPath = outputPath + ".tmp_pack";
+            using (var fs = File.Create(tempPath))
+            {
+                WriteCString(fs, "UnityFS");
+                WriteUInt32Be(fs, version);
+                WriteCString(fs, unityVersion ?? "5.x.x");
+                WriteCString(fs, unityRevision ?? "0.0.0");
+                var sizePos = fs.Position;
+                WriteInt64Be(fs, 0);
+                WriteUInt32Be(fs, (uint)blocksInfoCompressed.Length);
+                WriteUInt32Be(fs, (uint)blocksInfoUncompressed.Length);
+                WriteUInt32Be(fs, archiveFlags);
+                if (version >= 7)
+                    Align(fs, 16);
+
+                fs.Write(blocksInfoCompressed, 0, blocksInfoCompressed.Length);
+                foreach (var payload in compressedBlocks)
+                    fs.Write(payload, 0, payload.Length);
+
+                var size = fs.Length;
+                fs.Position = sizePos;
+                WriteInt64Be(fs, size);
+            }
+
+            if (File.Exists(outputPath))
+                File.Delete(outputPath);
+            File.Move(tempPath, outputPath);
+        }
+
+        private static void WriteCString(Stream stream, string value)
+        {
+            var bytes = Encoding.UTF8.GetBytes(value ?? "");
+            stream.Write(bytes, 0, bytes.Length);
+            stream.WriteByte(0);
+        }
+
+        private static void Align(Stream stream, int alignment)
+        {
+            var mod = stream.Position % alignment;
+            if (mod == 0)
+                return;
+            var pad = new byte[alignment - (int)mod];
+            stream.Write(pad, 0, pad.Length);
+        }
+
+        private static void WriteUInt16Be(Stream stream, ushort value)
+        {
+            stream.WriteByte((byte)(value >> 8));
+            stream.WriteByte((byte)value);
+        }
+
+        private static void WriteUInt32Be(Stream stream, uint value)
+        {
+            stream.WriteByte((byte)(value >> 24));
+            stream.WriteByte((byte)(value >> 16));
+            stream.WriteByte((byte)(value >> 8));
+            stream.WriteByte((byte)value);
+        }
+
+        private static void WriteInt64Be(Stream stream, long value)
+        {
+            WriteUInt32Be(stream, (uint)((ulong)value >> 32));
+            WriteUInt32Be(stream, (uint)value);
+        }
     }
 }

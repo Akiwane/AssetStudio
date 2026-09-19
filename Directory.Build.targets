@@ -1,0 +1,16 @@
+<Project>
+  <!-- 显式列出多 TFM 工程，避免单 TFM（Avalonia）被 SDK 填了 TargetFrameworks 后再被覆盖。 -->
+  <PropertyGroup Condition="!$([MSBuild]::IsOSPlatform('Windows')) AND (
+      '$(MSBuildProjectName)' == 'AssetStudio' OR
+      '$(MSBuildProjectName)' == 'AssetStudio.PInvoke' OR
+      '$(MSBuildProjectName)' == 'AssetStudioFBXWrapper' OR
+      '$(MSBuildProjectName)' == 'AssetStudioUtility' OR
+      '$(MSBuildProjectName)' == 'AssetStudioCLI' OR
+      '$(MSBuildProjectName)' == 'AssetStudioGUI')">
+    <TargetFrameworks>net8.0</TargetFrameworks>
+  </PropertyGroup>
+  <PropertyGroup Condition="!$([MSBuild]::IsOSPlatform('Windows')) AND '$(MSBuildProjectName)' == 'AssetStudioGUI'">
+    <UseWindowsForms>false</UseWindowsForms>
+    <OutputType>Library</OutputType>
+  </PropertyGroup>
+</Project>

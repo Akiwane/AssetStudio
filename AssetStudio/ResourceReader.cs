@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 
 namespace AssetStudio
 {
@@ -62,7 +62,7 @@ namespace AssetStudio
                     {
                         return reader;
                     }
-                    reader = new BinaryReader(File.OpenRead(resourceFilePath));
+                    reader = new BinaryReader(File.Open(resourceFilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
                     assetsFile.assetsManager.resourceFileReaders.TryAdd(resourceFileName, reader);
                     return reader;
                 }
@@ -96,6 +96,33 @@ namespace AssetStudio
             return dataLen;
         }
 
+        /// <summary>
+        /// 等长覆盖内存中的像素，用于写回 Bundle 后刷新当前预览，不必重新导入。
+        /// </summary>
+        public bool TryOverwrite(byte[] data)
+        {
+            if (data == null || data.Length != size)
+                return false;
+            try
+            {
+                var binaryReader = GetReader();
+                var stream = binaryReader?.BaseStream;
+                if (stream == null || !stream.CanSeek || !stream.CanWrite)
+                    return false;
+                lock (binaryReader)
+                {
+                    stream.Position = Offset;
+                    stream.Write(data, 0, data.Length);
+                    stream.Flush();
+                }
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         public void WriteData(string path)
         {
             var binaryReader = GetReader();
@@ -104,6 +131,28 @@ namespace AssetStudio
             {
                 binaryReader.BaseStream.CopyTo(writer, size);
             }
+        }
+
+        /// <summary>
+        /// 解析 image_data 所在的磁盘路径；内存流（未解压的 Bundle）返回 false。
+        /// </summary>
+        public bool TryGetDiskPath(out string diskPath)
+        {
+            diskPath = null;
+            try
+            {
+                var binaryReader = GetReader();
+                if (binaryReader?.BaseStream is FileStream fileStream)
+                {
+                    diskPath = fileStream.Name;
+                    return !string.IsNullOrEmpty(diskPath) && File.Exists(diskPath);
+                }
+            }
+            catch
+            {
+                return false;
+            }
+            return false;
         }
     }
 }

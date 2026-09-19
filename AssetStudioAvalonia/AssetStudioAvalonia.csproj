@@ -1,0 +1,88 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!-- 外层多 TFM 求值时 Avalonia.props 可能尚未导入，预先给出编译任务路径 -->
+        <AvaloniaBuildTasksLocation Condition="'$(AvaloniaBuildTasksLocation)' == ''">$(HOME)/.nuget/packages/avalonia/11.3.6/tools/netstandard2.0/Avalonia.Build.Tasks.dll</AvaloniaBuildTasksLocation>
+        <OutputType>WinExe</OutputType>
+        <TargetFramework>net8.0</TargetFramework>
+        <Nullable>disable</Nullable>
+        <ImplicitUsings>disable</ImplicitUsings>
+        <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+        <ApplicationManifest>app.manifest</ApplicationManifest>
+        <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+        <AssemblyTitle>AssetStudioMod by aelurum</AssemblyTitle>
+        <AssemblyName>AssetStudioModAvalonia</AssemblyName>
+        <RootNamespace>AssetStudioAvalonia</RootNamespace>
+        <Version>0.19.0.0</Version>
+        <Copyright>Copyright © Perfare 2018-2022; Copyright © aelurum 2021-2025</Copyright>
+        <DebugType>embedded</DebugType>
+        <ApplicationIcon>..\AssetStudioGUI\Resources\as.ico</ApplicationIcon>
+        <!-- Avalonia XAML、Newtonsoft、TypeTree 都靠反射，裁剪会在启动时 abort -->
+        <PublishTrimmed>false</PublishTrimmed>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia" Version="11.3.6" />
+        <PackageReference Include="Avalonia.Desktop" Version="11.3.6" />
+        <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.6" />
+        <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.6" />
+        <PackageReference Include="Avalonia.Controls.DataGrid" Version="11.3.6" />
+        <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+        <PackageReference Include="YamlDotNet" Version="16.3.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\AssetStudioUtility\AssetStudioUtility.csproj" />
+        <ProjectReference Include="..\AssetStudio\AssetStudio.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ContentWithTargetPath Include="..\LICENSE">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+            <TargetPath>LICENSE</TargetPath>
+        </ContentWithTargetPath>
+    </ItemGroup>
+
+    <!-- 复制跨平台原生库，逻辑对齐 CLI 工程 -->
+    <Target Name="CopyExtraFilesPortable" AfterTargets="AfterBuild" Condition=" '$(RuntimeIdentifier)' == '' ">
+        <Message Text="Copying windows extra files for $(TargetFramework)... " Importance="high" />
+        <Copy SourceFiles="$(ProjectDir)..\AssetStudioFBXNative\bin\Win32\$(Configuration)\AssetStudioFBXNative.dll" DestinationFolder="$(TargetDir)runtimes\win-x86\native" ContinueOnError="true" />
+        <Copy SourceFiles="$(ProjectDir)..\AssetStudioFBXNative\bin\x64\$(Configuration)\AssetStudioFBXNative.dll" DestinationFolder="$(TargetDir)runtimes\win-x64\native" ContinueOnError="true" />
+        <Copy SourceFiles="$(ProjectDir)..\Texture2DDecoderNative\bin\Win32\$(Configuration)\Texture2DDecoderNative.dll" DestinationFolder="$(TargetDir)runtimes\win-x86\native" ContinueOnError="true" />
+        <Copy SourceFiles="$(ProjectDir)..\Texture2DDecoderNative\bin\x64\$(Configuration)\Texture2DDecoderNative.dll" DestinationFolder="$(TargetDir)runtimes\win-x64\native" ContinueOnError="true" />
+        <Copy SourceFiles="$(ProjectDir)..\AssetStudioCLI\Libraries\win-x86\fmod.dll" DestinationFolder="$(TargetDir)runtimes\win-x86\native" ContinueOnError="true" />
+        <Copy SourceFiles="$(ProjectDir)..\AssetStudioCLI\Libraries\win-x64\fmod.dll" DestinationFolder="$(TargetDir)runtimes\win-x64\native" ContinueOnError="true" />
+        <Copy SourceFiles="$(ProjectDir)..\AssetStudioCLI\Libraries\win-x86\ooz.dll" DestinationFolder="$(TargetDir)runtimes\win-x86\native" ContinueOnError="true" />
+        <Copy SourceFiles="$(ProjectDir)..\AssetStudioCLI\Libraries\win-x64\ooz.dll" DestinationFolder="$(TargetDir)runtimes\win-x64\native" ContinueOnError="true" />
+    </Target>
+
+    <Target Name="CopyExtraFilesPortableNet" AfterTargets="AfterBuild" Condition=" '$(RuntimeIdentifier)' == '' ">
+        <Message Text="Copying other platforms extra files for $(TargetFramework)... " Importance="high" />
+        <Copy SourceFiles="$(ProjectDir)..\AssetStudioCLI\Libraries\linux-x64\libAssetStudioFBXNative.so" DestinationFolder="$(TargetDir)runtimes\linux-x64\native" ContinueOnError="true" />
+        <Copy SourceFiles="$(ProjectDir)..\AssetStudioCLI\Libraries\osx-x64\libAssetStudioFBXNative.dylib" DestinationFolder="$(TargetDir)runtimes\osx-x64\native" ContinueOnError="true" />
+        <Copy SourceFiles="$(ProjectDir)..\AssetStudioCLI\Libraries\osx-arm64\libAssetStudioFBXNative.dylib" DestinationFolder="$(TargetDir)runtimes\osx-arm64\native" ContinueOnError="true" />
+        <Copy SourceFiles="$(ProjectDir)..\AssetStudioCLI\Libraries\linux-x64\libfmod.so" DestinationFolder="$(TargetDir)runtimes\linux-x64\native" ContinueOnError="true" />
+        <Copy SourceFiles="$(ProjectDir)..\AssetStudioCLI\Libraries\osx-x64\libfmod.dylib" DestinationFolder="$(TargetDir)runtimes\osx-x64\native" ContinueOnError="true" />
+        <Copy SourceFiles="$(ProjectDir)..\AssetStudioCLI\Libraries\osx-arm64\libfmod.dylib" DestinationFolder="$(TargetDir)runtimes\osx-arm64\native" ContinueOnError="true" />
+        <Copy SourceFiles="$(ProjectDir)..\AssetStudioCLI\Libraries\linux-x64\libooz.so" DestinationFolder="$(TargetDir)runtimes\linux-x64\native" ContinueOnError="true" />
+        <Copy SourceFiles="$(ProjectDir)..\AssetStudioCLI\Libraries\osx-x64\libooz.dylib" DestinationFolder="$(TargetDir)runtimes\osx-x64\native" ContinueOnError="true" />
+        <Copy SourceFiles="$(ProjectDir)..\AssetStudioCLI\Libraries\osx-arm64\libooz.dylib" DestinationFolder="$(TargetDir)runtimes\osx-arm64\native" ContinueOnError="true" />
+        <Copy SourceFiles="$(ProjectDir)..\AssetStudioCLI\Libraries\linux-arm64\libTexture2DDecoderNative.so" DestinationFolder="$(TargetDir)runtimes\linux-arm64\native" ContinueOnError="true" />
+    </Target>
+
+    <!-- RID 发布（osx-x64 / osx-arm64）时把原生库拷到输出根目录，和 CLI 一致 -->
+    <Target Name="CopyExtraFilesMac" AfterTargets="AfterBuild" Condition=" '$(RuntimeIdentifier)' != '' AND $(RuntimeIdentifier.Contains('osx-')) ">
+        <Message Text="Copying extra files for $(RuntimeIdentifier)($(TargetFramework))... " Importance="high" />
+        <Copy SourceFiles="$(ProjectDir)..\AssetStudioCLI\Libraries\$(RuntimeIdentifier)\libAssetStudioFBXNative.dylib" DestinationFolder="$(TargetDir)" ContinueOnError="true" />
+        <Copy SourceFiles="$(ProjectDir)..\AssetStudioCLI\Libraries\$(RuntimeIdentifier)\libfmod.dylib" DestinationFolder="$(TargetDir)" ContinueOnError="true" />
+        <Copy SourceFiles="$(ProjectDir)..\AssetStudioCLI\Libraries\$(RuntimeIdentifier)\libooz.dylib" DestinationFolder="$(TargetDir)" ContinueOnError="true" />
+        <Copy SourceFiles="$(ProjectDir)..\AssetStudioCLI\Libraries\$(RuntimeIdentifier)\libTexture2DDecoderNative.dylib" DestinationFolder="$(TargetDir)" ContinueOnError="true" />
+    </Target>
+    <Target Name="PublishExtraFilesMac" AfterTargets="Publish" Condition=" '$(RuntimeIdentifier)' != '' AND $(RuntimeIdentifier.Contains('osx-')) ">
+        <Message Text="Publishing extra files for $(RuntimeIdentifier)($(TargetFramework))... " Importance="high" />
+        <Copy SourceFiles="$(TargetDir)libAssetStudioFBXNative.dylib" DestinationFolder="$(PublishDir)" ContinueOnError="true" />
+        <Copy SourceFiles="$(TargetDir)libfmod.dylib" DestinationFolder="$(PublishDir)" ContinueOnError="true" />
+        <Copy SourceFiles="$(TargetDir)libooz.dylib" DestinationFolder="$(PublishDir)" ContinueOnError="true" />
+        <Copy SourceFiles="$(TargetDir)libTexture2DDecoderNative.dylib" DestinationFolder="$(PublishDir)" ContinueOnError="true" />
+    </Target>
+</Project>
