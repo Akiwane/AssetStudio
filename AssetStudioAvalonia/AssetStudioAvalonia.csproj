@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <!-- 外层多 TFM 求值时 Avalonia.props 可能尚未导入，预先给出编译任务路径 -->
-        <AvaloniaBuildTasksLocation Condition="'$(AvaloniaBuildTasksLocation)' == ''">$(HOME)/.nuget/packages/avalonia/11.3.6/tools/netstandard2.0/Avalonia.Build.Tasks.dll</AvaloniaBuildTasksLocation>
+        <!-- 外层多 TFM 求值时 Avalonia.props 可能尚未导入，预先给出编译任务路径；必须与 PackageReference 版本一致 -->
+        <AvaloniaBuildTasksLocation Condition="'$(AvaloniaBuildTasksLocation)' == ''">$(HOME)/.nuget/packages/avalonia/11.3.14/tools/netstandard2.0/Avalonia.Build.Tasks.dll</AvaloniaBuildTasksLocation>
         <OutputType>WinExe</OutputType>
         <TargetFramework>net8.0</TargetFramework>
         <Nullable>disable</Nullable>
@@ -22,11 +22,12 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Avalonia" Version="11.3.6" />
-        <PackageReference Include="Avalonia.Desktop" Version="11.3.6" />
-        <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.6" />
-        <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.6" />
-        <PackageReference Include="Avalonia.Controls.DataGrid" Version="11.3.6" />
+        <PackageReference Include="Avalonia" Version="11.3.14" />
+        <PackageReference Include="Avalonia.Desktop" Version="11.3.14" />
+        <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.14" />
+        <PackageReference Include="Avalonia.Controls.DataGrid" Version="11.3.13" />
+        <PackageReference Include="Semi.Avalonia" Version="11.3.14" />
+        <PackageReference Include="Semi.Avalonia.DataGrid" Version="11.3.13" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
         <PackageReference Include="YamlDotNet" Version="16.3.0" />
     </ItemGroup>

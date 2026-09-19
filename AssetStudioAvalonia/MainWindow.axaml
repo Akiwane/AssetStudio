@@ -141,9 +141,11 @@
                     <DockPanel>
                         <Border Classes="toolbar" DockPanel.Dock="Top">
                         <StackPanel Orientation="Horizontal" Margin="4" Spacing="8">
-                            <TextBox Name="TreeSearchBox" Width="220" Watermark="Search scene" KeyDown="TreeSearch_KeyDown"/>
-                            <CheckBox Name="ExactSearchCheck" Content="Exact"/>
-                            <Button Content="Find next" Click="TreeSearchNext_Click"/>
+                            <TextBox Name="TreeSearchBox" Width="220" Watermark="Search scene" KeyDown="TreeSearch_KeyDown"
+                                     VerticalAlignment="Center"/>
+                            <CheckBox Name="ExactSearchCheck" Content="Exact"
+                                      VerticalAlignment="Center" VerticalContentAlignment="Center"/>
+                            <Button Content="Find next" Click="TreeSearchNext_Click" VerticalAlignment="Center"/>
                         </StackPanel>
                         </Border>
                         <TreeView Name="SceneTree"
@@ -236,7 +238,9 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                         <GridSplitter Grid.Column="1"/>
-                        <TextBox Name="ClassDumpBox" Grid.Column="2" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" FontFamily="Menlo, Consolas, monospace"/>
+                        <TextBox Name="ClassDumpBox" Grid.Column="2" Classes="dump"
+                                 IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                                 FontFamily="Menlo, Consolas, monospace"/>
                     </Grid>
                 </TabItem>
             </TabControl>
@@ -270,7 +274,7 @@
                         </StackPanel>
                         </Border>
                         <Image Name="PreviewImage" Stretch="Uniform" IsVisible="False"/>
-                        <TextBox Name="PreviewTextBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                        <TextBox Name="PreviewTextBox" Classes="dump" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
                                  FontFamily="Menlo, Consolas, monospace" IsVisible="False"/>
                         <TextBlock Name="PreviewPlaceholder" Text="Select an asset to preview" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.6"/>
                     </DockPanel>
@@ -286,7 +290,8 @@
                                 </ContextMenu>
                             </TreeView.ContextMenu>
                         </TreeView>
-                        <TextBox Name="DumpBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" FontFamily="Menlo, Consolas, monospace"/>
+                        <TextBox Name="DumpBox" Classes="dump" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                                 FontFamily="Menlo, Consolas, monospace"/>
                     </Grid>
                 </TabItem>
             </TabControl>

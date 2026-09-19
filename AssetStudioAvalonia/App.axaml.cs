@@ -24,7 +24,7 @@ namespace AssetStudioAvalonia
         }
 
         /// <summary>
-        /// 按用户设置切换 Fluent 明/暗主题。
+        /// 按用户设置切换 Semi 明/暗主题。
         /// </summary>
         public static void ApplySavedTheme()
         {
