@@ -20,6 +20,8 @@ namespace AssetStudio
         public StaticBatchInfo m_StaticBatchInfo;
         public uint[] m_SubsetIndices;
 
+        /// <summary>读取渲染器的材质引用、批处理和渲染设置。</summary>
+        /// <param name="reader">当前渲染器的读取器。</param>
         protected Renderer(ObjectReader reader) : base(reader)
         {
             if (version < 5) //5.0 down
@@ -58,7 +60,10 @@ namespace AssetStudio
                     if (version.IsTuanjie) //2022.3.2t3(1.0.0) and up
                     {
                         var m_virtualGeometry = reader.ReadByte();
-                        var m_virtualGeometryShadow = reader.ReadByte();
+                        if (version.CompareTo((2022, 3, 62, 2)) < 0) // Before Tuanjie 1.8.0
+                        {
+                            var m_virtualGeometryShadow = reader.ReadByte();
+                        }
                         if (version > (2022, 3, 48) || (version == (2022, 3, 48) && version.Build >= 3)) //2022.3.48t3(1.4.0) and up
                         {
                             reader.AlignStream();
@@ -66,6 +71,10 @@ namespace AssetStudio
                             if (version >= (2022, 3, 61)) //2022.3.61t1(1.6.0) and up
                             {
                                 var m_ForceDisableGRD = reader.ReadByte();
+                            }
+                            if (version.CompareTo((2022, 3, 62, 12)) >= 0) // Tuanjie 1.10.0 and up
+                            {
+                                var m_ForceDisableSmallMeshCull = reader.ReadByte();
                             }
                         }
                     }

@@ -15,6 +15,9 @@ namespace AssetStudio
         public BuildTarget platform;
         public SerializedFileFormatVersion m_Version;
 
+        /// <summary>当前对象在序列化文件中的索引项。</summary>
+        public ObjectInfo Info { get; }
+
         public UnityVersion version => assetsFile.version;
 
         public long Remaining => byteStart + byteSize - Position;
@@ -22,6 +25,7 @@ namespace AssetStudio
         public ObjectReader(EndianBinaryReader reader, SerializedFile assetsFile, ObjectInfo objectInfo) : base(reader.BaseStream, reader.Endian)
         {
             this.assetsFile = assetsFile;
+            Info = objectInfo;
             m_PathID = objectInfo.m_PathID;
             byteStart = objectInfo.byteStart;
             byteSize = objectInfo.byteSize;

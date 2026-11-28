@@ -116,6 +116,8 @@ namespace AssetStudio
         public bool m_Atomic;
         public bool m_CanTransitionToSelf;
 
+        /// <summary>读取动画状态转换的条件与混合参数。</summary>
+        /// <param name="reader">当前动画控制器的读取器。</param>
         public TransitionConstant(ObjectReader reader)
         {
             var version = reader.version;
@@ -127,6 +129,11 @@ namespace AssetStudio
                 conditionConstantList.Add(new ConditionConstant(reader));
             }
             m_ConditionConstantArray = conditionConstantList.ToArray();
+
+            if (version.IsTuanjie && version.CompareTo((2022, 3, 62, 2)) >= 0) // Tuanjie 1.8.0 and up
+            {
+                var m_PriorityOrder = reader.ReadInt32();
+            }
 
             m_DestinationState = reader.ReadUInt32();
             if (version >= 5) //5.0 and up
@@ -157,7 +164,26 @@ namespace AssetStudio
                 m_CanTransitionToSelf = reader.ReadBoolean();
             }
 
+            if (version.IsTuanjie && version.CompareTo((2022, 3, 62, 8)) >= 0 && version.CompareTo((2022, 3, 62, 12)) < 0) // Tuanjie 1.9.x
+            {
+                var m_UseInertialization = reader.ReadBoolean();
+            }
+
             reader.AlignStream();
+
+            if (version.IsTuanjie && version.CompareTo((2022, 3, 62, 12)) >= 0) // Tuanjie 1.10.0 and up
+            {
+                var m_TransitionBlendMode = reader.ReadInt32();
+                var m_PoseBlendCurveMode = reader.ReadInt32();
+                var m_RootMotionBlendCurveMode = reader.ReadInt32();
+                const int KeyframeSize = 28;
+                var poseCurveSize = reader.ReadInt32() * (long)KeyframeSize;
+                reader.ThrowIfTooLarge(poseCurveSize);
+                reader.Position += poseCurveSize;
+                var rootMotionCurveSize = reader.ReadInt32() * (long)KeyframeSize;
+                reader.ThrowIfTooLarge(rootMotionCurveSize);
+                reader.Position += rootMotionCurveSize;
+            }
         }
     }
 
@@ -339,9 +365,12 @@ namespace AssetStudio
         public bool m_Loop;
         public bool m_Mirror;
 
+        /// <summary>读取动画状态的转换、混合树和播放参数。</summary>
+        /// <param name="reader">当前动画控制器的读取器。</param>
         public StateConstant(ObjectReader reader)
         {
             var version = reader.version;
+            var hasOverrideDuration = version.IsTuanjie && version.CompareTo((2022, 3, 62, 2)) >= 0; // Tuanjie 1.8.0 and up
 
             int numTransitions = reader.ReadInt32();
             var transitionConstantList = new List<TransitionConstant>();
@@ -400,6 +429,10 @@ namespace AssetStudio
             {
                 m_CycleOffset = reader.ReadSingle();
             }
+            if (hasOverrideDuration)
+            {
+                var m_OverrideDuration = reader.ReadSingle();
+            }
             m_IKOnFeet = reader.ReadBoolean();
             if (version >= 5) //5.0 and up
             {
@@ -410,6 +443,10 @@ namespace AssetStudio
             if (version >= (4, 1)) //4.1 and up
             {
                 m_Mirror = reader.ReadBoolean();
+            }
+            if (hasOverrideDuration)
+            {
+                var m_UseOverrideDuration = reader.ReadBoolean();
             }
 
             reader.AlignStream();

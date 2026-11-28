@@ -41,24 +41,11 @@
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Padding" Value="8,0,0,0"/>
         </Style>
-        <!-- Dump / 类结构：只读可选可复制，铺满面板，不要 Semi 输入框外观 -->
-        <Style Selector="TextBox.dump">
-            <Setter Property="IsReadOnly" Value="True"/>
-            <Setter Property="IsTabStop" Value="True"/>
-            <Setter Property="VerticalAlignment" Value="Stretch"/>
-            <Setter Property="HorizontalAlignment" Value="Stretch"/>
-            <Setter Property="VerticalContentAlignment" Value="Top"/>
-            <Setter Property="MinHeight" Value="0"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="CornerRadius" Value="0"/>
+        <!-- Dump / 类结构：SelectableTextBlock 可选可复制，无输入光标、无输入框悬停 -->
+        <Style Selector="SelectableTextBlock.dump">
             <Setter Property="Padding" Value="8"/>
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto"/>
-            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
-        </Style>
-        <Style Selector="TextBox.dump:focus, TextBox.dump:pointerover">
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Cursor" Value="IBeam"/>
         </Style>
     </Application.Styles>
 </Application>

@@ -7,6 +7,8 @@ namespace AssetStudio
 {
     public class ObjectInfo
     {
+        /// <summary>文件对象表中记录数据相对偏移的字段位置。</summary>
+        public long byteStartFieldPosition;
         public long byteStart;
         public uint byteSize;
         public int typeID;

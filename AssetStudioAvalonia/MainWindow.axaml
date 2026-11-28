@@ -238,9 +238,13 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                         <GridSplitter Grid.Column="1"/>
-                        <TextBox Name="ClassDumpBox" Grid.Column="2" Classes="dump"
-                                 IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
-                                 FontFamily="Menlo, Consolas, monospace"/>
+                        <ScrollViewer Grid.Column="2"
+                                      HorizontalScrollBarVisibility="Auto"
+                                      VerticalScrollBarVisibility="Auto">
+                            <SelectableTextBlock Name="ClassDumpBox" Classes="dump"
+                                                 TextWrapping="NoWrap"
+                                                 FontFamily="Menlo, Consolas, monospace"/>
+                        </ScrollViewer>
                     </Grid>
                 </TabItem>
             </TabControl>
@@ -274,8 +278,14 @@
                         </StackPanel>
                         </Border>
                         <Image Name="PreviewImage" Stretch="Uniform" IsVisible="False"/>
-                        <TextBox Name="PreviewTextBox" Classes="dump" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
-                                 FontFamily="Menlo, Consolas, monospace" IsVisible="False"/>
+                        <ScrollViewer IsVisible="{Binding #PreviewTextBox.IsVisible}"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto">
+                            <SelectableTextBlock Name="PreviewTextBox" Classes="dump"
+                                                 TextWrapping="Wrap"
+                                                 FontFamily="Menlo, Consolas, monospace"
+                                                 IsVisible="False"/>
+                        </ScrollViewer>
                         <TextBlock Name="PreviewPlaceholder" Text="Select an asset to preview" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.6"/>
                     </DockPanel>
                 </TabItem>
@@ -290,8 +300,13 @@
                                 </ContextMenu>
                             </TreeView.ContextMenu>
                         </TreeView>
-                        <TextBox Name="DumpBox" Classes="dump" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
-                                 FontFamily="Menlo, Consolas, monospace"/>
+                        <ScrollViewer IsVisible="{Binding #DumpBox.IsVisible}"
+                                      HorizontalScrollBarVisibility="Auto"
+                                      VerticalScrollBarVisibility="Auto">
+                            <SelectableTextBlock Name="DumpBox" Classes="dump"
+                                                 TextWrapping="NoWrap"
+                                                 FontFamily="Menlo, Consolas, monospace"/>
+                        </ScrollViewer>
                     </Grid>
                 </TabItem>
             </TabControl>

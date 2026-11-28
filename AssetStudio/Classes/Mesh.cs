@@ -487,10 +487,19 @@ namespace AssetStudio
 
     public class SharedClusterData //Tuanjie
     {
+        /// <summary>
+        /// Advances past the serialized virtual geometry data for the given layout revision.
+        /// </summary>
+        /// <param name="reader">Reader positioned at the shared cluster data.</param>
+        /// <param name="rev">Layout revision used by the mesh.</param>
         public SharedClusterData(ObjectReader reader, byte rev)
         {
+            var usesAlignedClusterPages = reader.version >= (2022, 3, 62); // Tuanjie 1.7.0 and up
             var m_LightmapUseUV1 = reader.ReadInt32();
-            var m_fileScale = reader.ReadSingle();
+            if (!usesAlignedClusterPages)
+            {
+                var m_fileScale = reader.ReadSingle();
+            }
             if (rev == 1)
             {
                 var NumInputTriangles = reader.ReadUInt32();
@@ -501,6 +510,10 @@ namespace AssetStudio
             }
             var rootClusterPageSize = reader.ReadInt32();
             reader.Position += rootClusterPageSize; //skip byte[] rootClusterPage
+            if (usesAlignedClusterPages)
+            {
+                reader.AlignStream();
+            }
             if (rev == 1)
             {
                 var imposterAtlasSize = reader.ReadInt32();
@@ -542,6 +555,15 @@ namespace AssetStudio
 
     public sealed class Mesh : NamedObject
     {
+        /// <summary>
+        /// Type hash for the Tuanjie mesh layout without shared cluster data.
+        /// </summary>
+        private static readonly byte[] MeshWithoutClusterDataTypeHash =
+        {
+            0xd4, 0xf5, 0xbb, 0x31, 0x82, 0x72, 0x44, 0x3f,
+            0x8f, 0xa7, 0x49, 0x7e, 0xa7, 0xf7, 0x5a, 0xae
+        };
+
         private bool isLoaded;
         private bool m_Use16BitIndices = true;
         public List<SubMesh> m_SubMeshes;
@@ -643,9 +665,16 @@ namespace AssetStudio
                     var m_KeepIndices = reader.ReadBoolean();
                 }
 
-                if (version.IsTuanjie)
+                if (version.IsTuanjie && (version.CompareTo((2022, 3, 61, 2)) < 0 ||
+                    !reader.serializedType.m_OldTypeHash.AsSpan().SequenceEqual(MeshWithoutClusterDataTypeHash)))
                 {
-                    if (version < (2022, 3, 48) || (version == (2022, 3, 48) && version.Build < 3)) //2022.3.48t3(1.4.0) down
+                    if (version >= (2022, 3, 62)) // Tuanjie 1.7.0 and up
+                    {
+                        reader.AlignStream();
+                        SkipGlobalIlluminationData(reader);
+                        _ = new SharedClusterData(reader, rev: 3);
+                    }
+                    else if (version < (2022, 3, 48) || (version == (2022, 3, 48) && version.Build < 3)) //2022.3.48t3(1.4.0) down
                     {
                         _ = new SharedClusterData(reader, rev: 1);
                     }
@@ -815,6 +844,43 @@ namespace AssetStudio
 
             if (!assetsFile.assetsManager.MeshLazyLoad)
                 ProcessData();
+        }
+
+        /// <summary>
+        /// Skips Tuanjie's serialized global illumination data before the shared cluster data.
+        /// </summary>
+        /// <param name="reader">Reader positioned at the GI facet mesh.</param>
+        private static void SkipGlobalIlluminationData(ObjectReader reader)
+        {
+            reader.Position += 24; // GIFacetMesh: MinMaxAABB
+            reader.ReadBoolean(); // m_doubleSide
+            reader.AlignStream();
+            SkipAlignedArray(reader, 52); // GIFacetInfo: Matrix3x4f, orientation, padding
+
+            reader.Position += 28; // GISDFMesh: AABB, sdfGenBias
+            reader.ReadBoolean(); // is2Sided
+            reader.AlignStream();
+            var lodCount = reader.ReadInt32();
+            reader.ThrowIfTooLarge(lodCount * 52f); // 44 bytes of parameters and two array lengths per LOD
+            for (var i = 0; i < lodCount; i++)
+            {
+                reader.Position += 44; // GISDFMeshLOD: mapping and decoding parameters
+                SkipAlignedArray(reader, sizeof(uint)); // activeBrickIDs
+                SkipAlignedArray(reader, sizeof(byte)); // activeBrickData
+            }
+        }
+
+        /// <summary>
+        /// Skips a length-prefixed array and aligns the reader after its data.
+        /// </summary>
+        /// <param name="reader">Reader positioned at the array length.</param>
+        /// <param name="elementSize">Serialized size of each array element in bytes.</param>
+        private static void SkipAlignedArray(ObjectReader reader, int elementSize)
+        {
+            var size = (long)reader.ReadInt32() * elementSize;
+            reader.ThrowIfTooLarge(size);
+            reader.Position += size;
+            reader.AlignStream();
         }
 
         public void ProcessData()

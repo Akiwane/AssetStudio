@@ -691,6 +691,8 @@ namespace AssetStudio
 
         public ACLClip() { }
 
+        /// <summary>读取团结引擎动画片段的 ACL 轨道数据。</summary>
+        /// <param name="reader">当前动画片段的读取器。</param>
         public ACLClip(ObjectReader reader)
         {
             var version = reader.version;
@@ -700,6 +702,10 @@ namespace AssetStudio
             if (version >= (2022, 3, 55)) //2022.3.55t1(1.5.0) and up
             {
                 m_CurveCount = reader.ReadUInt32();
+            }
+            if (version.CompareTo((2022, 3, 62, 8)) >= 0) // Tuanjie 1.9.0 and up
+            {
+                var m_BeginTime = reader.ReadSingle();
             }
             m_Tracks = reader.ReadUInt8Array();
             if (version >= (2022, 3, 61)) //2022.3.61t1(1.6.0) and up
@@ -852,6 +858,8 @@ namespace AssetStudio
 
         public ClipMuscleConstant() { }
 
+        /// <summary>读取动画片段的人体肌肉、循环和根运动数据。</summary>
+        /// <param name="reader">当前动画片段的读取器。</param>
         public ClipMuscleConstant(ObjectReader reader)
         {
             var version = reader.version;
@@ -896,6 +904,10 @@ namespace AssetStudio
             }
 
             m_Mirror = reader.ReadBoolean();
+            if (version.IsTuanjie && version.CompareTo((2022, 3, 62, 8)) >= 0) // Tuanjie 1.9.0 and up
+            {
+                var m_LockToRoot = reader.ReadBoolean();
+            }
             if (version >= (4, 3)) //4.3 and up
             {
                 m_LoopTime = reader.ReadBoolean();
@@ -912,6 +924,11 @@ namespace AssetStudio
             m_KeepOriginalPositionY = reader.ReadBoolean();
             m_KeepOriginalPositionXZ = reader.ReadBoolean();
             m_HeightFromFeet = reader.ReadBoolean();
+            if (version.IsTuanjie && version.CompareTo((2022, 3, 62, 13)) >= 0) // Tuanjie 1.10.1 and up
+            {
+                var m_AdditiveType = reader.ReadInt32();
+                var m_BasePoseType = reader.ReadInt32();
+            }
             reader.AlignStream();
         }
     }

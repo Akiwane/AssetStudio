@@ -74,6 +74,8 @@ namespace AssetStudio
                 : new ResourceReader(reader, parsedTex2d.image_data.Offset, parsedTex2d.image_data.Size);
         }
 
+        /// <summary>按引擎版本读取纹理头和本地像素数据的位置。</summary>
+        /// <param name="reader">待解析的 Texture2D 对象读取器。</param>
         public Texture2D(ObjectReader reader) : base(reader)
         {
             m_Width = reader.ReadInt32();
@@ -83,26 +85,7 @@ namespace AssetStudio
             {
                 var m_MipsStripped = reader.ReadInt32();
             }
-            if (version.IsTuanjie && (version > (2022, 3, 2) || version.Build >= 8)) //2022.3.2t8(1.1.0) and up
-            {
-                var m_WebStreaming = reader.ReadBoolean();
-                reader.AlignStream();
-                var m_PriorityLevel = reader.ReadInt32();
-                var m_UploadedMode = reader.ReadInt32();
-                m_DataStreamData = new StreamingInfo //sample is needed
-                {
-                    offset = 0,
-                    size = reader.ReadUInt32(),
-                    path = reader.ReadAlignedString()
-                };
-            }
-            m_TextureFormat = (TextureFormat)reader.ReadInt32();
-            if (version.IsTuanjie && version >= (2022, 3, 62)) //2022.3.62t1(1.7.0) and up
-            {
-                var m_TextureManagerMultiFormatSettingSize = reader.ReadInt32();
-                reader.Position += m_TextureManagerMultiFormatSettingSize; //skip byte[] m_TextureManagerMultiFormatSetting
-                reader.AlignStream();
-            }
+            m_TextureFormat = ReadTextureFormat(reader, out _, out m_DataStreamData);
             if (version < (5, 2)) //5.2 down
             {
                 m_MipMap = reader.ReadBoolean();
@@ -177,6 +160,53 @@ namespace AssetStudio
             image_data = !string.IsNullOrEmpty(m_StreamData?.path)
                 ? new ResourceReader(m_StreamData.path, assetsFile, m_StreamData.offset, m_StreamData.size)
                 : new ResourceReader(reader, reader.BaseStream.Position, image_data_size);
+        }
+
+        /// <summary>
+        /// 读取 Texture2D 的格式及团结引擎的流式纹理元数据，读完后定位到 mipmap 字段。
+        /// </summary>
+        /// <param name="reader">已定位到尺寸和 mip 剥离字段之后的对象读取器。</param>
+        /// <param name="formatOffset">纹理格式字段在读取器中的位置。</param>
+        /// <param name="legacyStreamData">旧版团结引擎的流式纹理信息。</param>
+        /// <returns>序列化的纹理格式。</returns>
+        public static TextureFormat ReadTextureFormat(ObjectReader reader, out long formatOffset, out StreamingInfo legacyStreamData)
+        {
+            var version = reader.version;
+            legacyStreamData = null;
+            var hasStreamingEntry = version.IsTuanjie && version.CompareTo((2022, 3, 62, 17)) >= 0;
+            if (hasStreamingEntry)
+            {
+                // StreamingResourceEntry: UnityGUID, Hash128, then a vector of texture formats.
+                reader.AlignStream();
+                reader.Position += 32;
+                var formatsCount = reader.ReadInt32();
+                var formatsSize = formatsCount * (long)sizeof(int);
+                reader.ThrowIfTooLarge(formatsSize);
+                reader.Position += formatsSize;
+            }
+            else if (version.IsTuanjie && (version > (2022, 3, 2) || version.Build >= 8))
+            {
+                var m_WebStreaming = reader.ReadBoolean();
+                reader.AlignStream();
+                var m_PriorityLevel = reader.ReadInt32();
+                var m_UploadedMode = reader.ReadInt32();
+                legacyStreamData = new StreamingInfo
+                {
+                    offset = 0,
+                    size = reader.ReadUInt32(),
+                    path = reader.ReadAlignedString()
+                };
+            }
+
+            formatOffset = reader.Position;
+            var format = (TextureFormat)reader.ReadInt32();
+            if (version.IsTuanjie && version >= (2022, 3, 62) && !hasStreamingEntry)
+            {
+                var multiFormatSettingSize = reader.ReadInt32();
+                reader.Position += multiFormatSettingSize;
+                reader.AlignStream();
+            }
+            return format;
         }
 
         // https://docs.unity3d.com/2023.3/Documentation/Manual/class-TextureImporterOverride.html

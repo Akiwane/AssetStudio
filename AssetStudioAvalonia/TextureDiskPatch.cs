@@ -122,6 +122,10 @@ namespace AssetStudioAvalonia
         private static bool IsUnpackedPath(string path)
             => (path ?? "").IndexOf("_unpacked", StringComparison.OrdinalIgnoreCase) >= 0;
 
+        /// <summary>将纹理写回为全透明像素，并同步当前对象的格式和数据位置。</summary>
+        /// <param name="texture">待写回的纹理。</param>
+        /// <param name="error">写回失败时的错误信息。</param>
+        /// <returns>写回成功时返回 true。</returns>
         public static bool TryMakeTransparent(Texture2D texture, out string error)
         {
             error = null;
@@ -148,6 +152,7 @@ namespace AssetStudioAvalonia
 
             var sameLength = payload.Length == texture.image_data.Size;
             var streamed = !string.IsNullOrEmpty(texture.m_StreamData?.path);
+            var resizeInline = !sameLength && !streamed;
             FieldOffsets fields = default;
             if (formatChanged)
             {
@@ -164,9 +169,9 @@ namespace AssetStudioAvalonia
                     error = "SerializedFile 不在磁盘上，无法改格式写回。请先 Extract。";
                     return false;
                 }
-                if (!sameLength && !streamed)
+                if (resizeInline && texture.reader.m_Version < SerializedFileFormatVersion.Unknown_9)
                 {
-                    error = "无透明通道的内嵌贴图无法扩容写回（例如 RGB24）。";
+                    error = "此旧版 SerializedFile 的对象表位于文件末尾，无法调整内嵌贴图大小。";
                     return false;
                 }
             }
@@ -187,6 +192,12 @@ namespace AssetStudioAvalonia
                     && File.Exists(assetsPath)
                     && !IsUnpackedPath(assetsPath))
                     SessionFileBackup.Backup(assetsPath);
+
+                if (resizeInline)
+                {
+                    RewriteInlineTexture(texture, assetsPath, fields, payload, newFormat);
+                    return true;
+                }
 
                 if (sameLength)
                 {
@@ -352,14 +363,19 @@ namespace AssetStudioAvalonia
         {
             public long FormatOffset;
             public long CompleteImageSizeOffset;
+            public long InlineSizeOffset;
             public long StreamOffsetField;
             public long StreamSizeField;
             public bool StreamOffsetIsInt64;
         }
 
         /// <summary>
-        /// 按 Texture2D 构造函数同样的版本分支前进，记录可安全改写的定长字段。
+        /// 定位并验证 Texture2D 中可写回的定长字段。
         /// </summary>
+        /// <param name="texture">待写回的纹理。</param>
+        /// <param name="fields">通过验证的字段偏移。</param>
+        /// <param name="error">读取失败或偏移不匹配时的错误信息。</param>
+        /// <returns>成功定位时返回 true。</returns>
         private static bool LocateFields(Texture2D texture, out FieldOffsets fields, out string error)
         {
             fields = default;
@@ -400,26 +416,14 @@ namespace AssetStudioAvalonia
                 reader.ReadInt32();
                 reader.ReadInt32();
                 fields.CompleteImageSizeOffset = reader.Position;
-                reader.ReadUInt32();
+                var completeImageSize = reader.ReadUInt32();
                 if (version >= 2020)
                     reader.ReadInt32();
-                if (version.IsTuanjie && (version > (2022, 3, 2) || version.Build >= 8))
+                var format = Texture2D.ReadTextureFormat(reader, out fields.FormatOffset, out _);
+                if (format != texture.m_TextureFormat || completeImageSize != texture.m_CompleteImageSize)
                 {
-                    reader.ReadBoolean();
-                    reader.AlignStream();
-                    reader.ReadInt32();
-                    reader.ReadInt32();
-                    reader.ReadUInt32();
-                    reader.ReadAlignedString();
-                }
-
-                fields.FormatOffset = reader.Position;
-                reader.ReadInt32();
-                if (version.IsTuanjie && version >= (2022, 3, 62))
-                {
-                    var blob = reader.ReadInt32();
-                    reader.Position += blob;
-                    reader.AlignStream();
+                    error = "Texture2D 的格式或大小与已加载的纹理不匹配。";
+                    return false;
                 }
                 if (version < (5, 2))
                     reader.ReadBoolean();
@@ -461,20 +465,26 @@ namespace AssetStudioAvalonia
                     reader.AlignStream();
                 }
 
+                fields.InlineSizeOffset = reader.Position;
                 var imageDataSize = reader.ReadInt32();
-                if (imageDataSize == 0 && version >= (5, 3))
+                if (string.IsNullOrEmpty(texture.m_StreamData?.path))
+                {
+                    if (imageDataSize == texture.image_data.Size && reader.Position == texture.image_data.Offset)
+                        return true;
+                }
+                else if (imageDataSize == 0 && version >= (5, 3))
                 {
                     fields.StreamOffsetIsInt64 = version >= 2020;
                     fields.StreamOffsetField = reader.Position;
-                    if (fields.StreamOffsetIsInt64)
-                        reader.ReadInt64();
-                    else
-                        reader.ReadUInt32();
-                    fields.StreamSizeField = reader.Position;
-                    reader.ReadUInt32();
+                    fields.StreamSizeField = reader.Position + (fields.StreamOffsetIsInt64 ? sizeof(long) : sizeof(uint));
+                    var streamData = new StreamingInfo(reader);
+                    if (streamData.offset == texture.image_data.Offset && streamData.size == texture.image_data.Size &&
+                        streamData.path == texture.m_StreamData.path)
+                        return true;
                 }
 
-                return fields.FormatOffset > 0;
+                error = "Texture2D 的像素数据位置与已加载的纹理不匹配。";
+                return false;
             }
             catch (Exception ex)
             {
@@ -485,6 +495,120 @@ namespace AssetStudioAvalonia
             {
                 reader.Position = saved;
             }
+        }
+
+        /// <summary>追加尺寸变化后的内嵌纹理对象，并更新原对象的索引。</summary>
+        /// <param name="texture">待替换的纹理对象。</param>
+        /// <param name="path">序列化文件路径。</param>
+        /// <param name="fields">原纹理的字段位置。</param>
+        /// <param name="payload">替换后的像素数据。</param>
+        /// <param name="format">替换后的纹理格式。</param>
+        private static void RewriteInlineTexture(Texture2D texture, string path, FieldOffsets fields, byte[] payload, TextureFormat format)
+        {
+            var reader = texture.reader;
+            var info = reader.Info;
+            var header = texture.assetsFile.header;
+            var oldStart = info.byteStart;
+            var oldEnd = oldStart + info.byteSize;
+            var oldPixelEnd = texture.image_data.Offset + texture.image_data.Size;
+            var prefixSize = checked((int)(texture.image_data.Offset - oldStart));
+            if (prefixSize < sizeof(uint) || oldPixelEnd > oldEnd)
+                throw new InvalidDataException("内嵌贴图的像素范围超过了对象边界。");
+
+            using var file = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
+            var oldFileSize = file.Length;
+            if (oldFileSize != header.m_FileSize || oldEnd > oldFileSize)
+                throw new InvalidDataException("SerializedFile 大小已变更，请重新加载后再写回。");
+
+            // TypelessData 的像素后按 4 字节对齐，保留其后的流信息等字段。
+            var suffixStart = Math.Min((oldPixelEnd + 3) & ~3L, oldEnd);
+            var prefix = new byte[prefixSize];
+            var suffix = new byte[checked((int)(oldEnd - suffixStart))];
+            file.Position = oldStart;
+            file.ReadExactly(prefix);
+            file.Position = suffixStart;
+            file.ReadExactly(suffix);
+            var endian = reader.Endian;
+            EncodeUInt32(prefix.AsSpan((int)(fields.FormatOffset - oldStart)), (uint)format, endian);
+            EncodeUInt32(prefix.AsSpan((int)(fields.CompleteImageSizeOffset - oldStart)), (uint)payload.Length, endian);
+            EncodeUInt32(prefix.AsSpan((int)(fields.InlineSizeOffset - oldStart)), (uint)payload.Length, endian);
+
+            // 保持对象原有的 8 字节对齐余数，其他对象及 PathID 不需要调整。
+            var newStart = oldFileSize + ((oldStart - oldFileSize) & 7);
+            var objectSize = checked((uint)(prefixSize + (long)payload.Length + suffix.Length));
+            var newFileSize = newStart + objectSize;
+            var largeFile = header.m_Version >= SerializedFileFormatVersion.LargeFilesSupport;
+            var offsetSize = largeFile ? sizeof(long) : sizeof(uint);
+            var fileSizePosition = largeFile ? 24 : 4;
+            Span<byte> objectEntry = stackalloc byte[offsetSize + sizeof(uint)];
+            Span<byte> fileSizeEntry = stackalloc byte[offsetSize];
+            EncodeOffset(objectEntry[..offsetSize], newStart - header.m_DataOffset, endian);
+            EncodeUInt32(objectEntry[offsetSize..], objectSize, endian);
+            EncodeOffset(fileSizeEntry, newFileSize, EndianType.BigEndian);
+
+            Span<byte> originalObjectEntry = stackalloc byte[objectEntry.Length];
+            Span<byte> originalFileSizeEntry = stackalloc byte[fileSizeEntry.Length];
+            file.Position = info.byteStartFieldPosition;
+            file.ReadExactly(originalObjectEntry);
+            file.Position = fileSizePosition;
+            file.ReadExactly(originalFileSizeEntry);
+
+            try
+            {
+                file.Position = newStart;
+                file.Write(prefix);
+                file.Write(payload);
+                file.Write(suffix);
+                file.Position = info.byteStartFieldPosition;
+                file.Write(objectEntry);
+                file.Position = fileSizePosition;
+                file.Write(fileSizeEntry);
+                file.Flush(true);
+            }
+            catch
+            {
+                file.Position = info.byteStartFieldPosition;
+                file.Write(originalObjectEntry);
+                file.Position = fileSizePosition;
+                file.Write(originalFileSizeEntry);
+                file.SetLength(oldFileSize);
+                file.Flush(true);
+                throw;
+            }
+
+            header.m_FileSize = newFileSize;
+            info.byteStart = reader.byteStart = newStart;
+            info.byteSize = reader.byteSize = texture.byteSize = objectSize;
+            texture.image_data.Offset = newStart + prefixSize;
+            texture.image_data.Size = payload.Length;
+            texture.m_TextureFormat = format;
+            texture.m_CompleteImageSize = (uint)payload.Length;
+        }
+
+        /// <summary>按序列化文件的字段宽度和字节序编码偏移或文件大小。</summary>
+        /// <param name="field">四或八字节的目标字段。</param>
+        /// <param name="value">要编码的文件位置或长度。</param>
+        /// <param name="endian">字段的字节序。</param>
+        private static void EncodeOffset(Span<byte> field, long value, EndianType endian)
+        {
+            if (field.Length == sizeof(uint))
+                EncodeUInt32(field, checked((uint)value), endian);
+            else if (endian == EndianType.BigEndian)
+                BinaryPrimitives.WriteInt64BigEndian(field, value);
+            else
+                BinaryPrimitives.WriteInt64LittleEndian(field, value);
+        }
+
+        /// <summary>按字段的字节序编码四字节无符号整数。</summary>
+        /// <param name="field">目标字段。</param>
+        /// <param name="value">要编码的值。</param>
+        /// <param name="endian">字段的字节序。</param>
+        private static void EncodeUInt32(Span<byte> field, uint value, EndianType endian)
+        {
+            if (endian == EndianType.BigEndian)
+                BinaryPrimitives.WriteUInt32BigEndian(field, value);
+            else
+                BinaryPrimitives.WriteUInt32LittleEndian(field, value);
         }
 
         private static void WriteBytes(string path, long offset, byte[] data)

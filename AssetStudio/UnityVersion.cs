@@ -345,6 +345,17 @@ namespace AssetStudio
             return CompareTo((other.Major, other.Minor, other.Patch));
         }
 
+        /// <summary>
+        /// Compares the numeric version, including the build number used by format revisions.
+        /// </summary>
+        /// <param name="other">Version and build number to compare against.</param>
+        /// <returns>A negative number, zero, or a positive number as this version sorts before, matches, or sorts after the other.</returns>
+        internal int CompareTo((int Major, int Minor, int Patch, int Build) other)
+        {
+            var result = CompareTo((other.Major, other.Minor, other.Patch));
+            return result != 0 ? result : Build.CompareTo(other.Build);
+        }
+
         private bool Equals(UnityVersion other)
         {
             return (Major, Minor, Patch) == (other.Major, other.Minor, other.Patch);
